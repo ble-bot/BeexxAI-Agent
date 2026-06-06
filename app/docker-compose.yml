@@ -1,0 +1,12 @@
+services:
+  beexxai:
+    build: .
+    container_name: beexxai_app
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./memory:/app/memory
+      - ./db_chroma:/app/db_chroma
+    env_file:
+      - utils/.env
+    restart: always

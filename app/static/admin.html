@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BeexxAI | Admin Core</title>
+    <link rel="stylesheet" href="/assets/global.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        main {
+            flex: 1;
+            padding: 50px;
+            overflow-y: auto;
+        }
+
+        .header-enterprise h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: -2px;
+            margin-bottom: 5px;
+        }
+        
+        .header-enterprise h1 span { color: var(--primary); }
+        .header-enterprise p { color: var(--text-dim); font-size: 0.9rem; margin-bottom: 40px; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            padding: 25px;
+            text-align: left;
+        }
+
+        .stat-card .label { font-size: 0.65rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 10px; font-weight: 700; }
+        .stat-card .value { font-size: 2.2rem; font-weight: 800; font-family: 'Inter', sans-serif; }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .panel-header {
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--glass-border);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-header h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: var(--primary); }
+
+        .log-box { height: 400px; padding: 25px; display: flex; flex-direction: column; }
+        #logs { flex: 1; overflow-y: auto; font-family: monospace; font-size: 0.8rem; color: var(--text-dim); }
+        .log-entry { margin-bottom: 8px; border-left: 2px solid var(--primary); padding-left: 10px; }
+        .log-time { color: var(--primary); font-weight: bold; margin-right: 10px; }
+
+        .chart-box { padding: 25px; }
+        .bar-chart { display: flex; align-items: flex-end; gap: 10px; height: 150px; margin-top: 20px; }
+        .bar-container { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .bar-fill { width: 100%; border-radius: 4px 4px 0 0; min-height: 2px; transition: height 1s cubic-bezier(0.17, 0.67, 0.83, 0.67); }
+        .bar-label { font-size: 0.6rem; color: var(--text-dim); }
+
+        .menu-item {
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .menu-item:hover, .menu-item.active {
+            background: var(--glass);
+            color: var(--primary);
+            padding-left: 20px;
+        }
+
+        .admin-footer { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--glass-border); }
+        #admin-email { font-size: 0.75rem; color: var(--text-dim); margin-bottom: 10px; }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="logo">Admin<span>Core</span></div>
+        <nav class="menu">
+            <div class="menu-item active" onclick="switchView('monitor', this)"><i class="fas fa-microchip"></i> System Monitor</div>
+            <div class="menu-item" onclick="switchView('analytics', this)"><i class="fas fa-chart-pie"></i> Performance</div>
+            <div class="menu-item" onclick="window.location.href='/chat'"><i class="fas fa-comments"></i> Return to Chat</div>
+        </nav>
+        <div class="admin-footer">
+            <div id="admin-email">authenticating...</div>
+            <button onclick="logout()" class="btn-secondary" style="width: 100%; font-size: 0.7rem;">Terminate Session</button>
+        </div>
+    </aside>
+
+    <main>
+        <!-- MONITOR -->
+        <section id="view-monitor">
+            <div class="header-enterprise">
+                <h1>SYSTEM <span>MONITOR</span></h1>
+                <p>> Real-time operational intelligence feed</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card glass-panel">
+                    <div class="label">AI Latency</div>
+                    <div class="value" id="stat-latency" style="color: var(--primary);">0.00s</div>
+                </div>
+                <div class="stat-card glass-panel">
+                    <div class="label">Token Flow</div>
+                    <div class="value" id="stat-tokens">0</div>
+                </div>
+                <div class="stat-card glass-panel">
+                    <div class="label">Projected Cost</div>
+                    <div class="value" id="stat-cost" style="color: var(--secondary);">$0.000</div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="log-box glass-panel">
+                    <div class="panel-header">
+                        <h3>Intelligence Feed</h3>
+                        <div class="badge" id="log-count">0 Events</div>
+                    </div>
+                    <div id="logs"></div>
+                </div>
+                <div class="chart-box glass-panel">
+                    <div class="panel-header">
+                        <h3>Daily Usage</h3>
+                    </div>
+                    <div id="usage-chart" class="bar-chart"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ANALYTICS -->
+        <section id="view-analytics" style="display:none">
+            <div class="header-enterprise">
+                <h1>ANALYTICS <span>VAULT</span></h1>
+                <p>> Deep performance indexing and cost metrics</p>
+            </div>
+            <div class="stats-grid">
+                <div class="chart-box glass-panel" style="grid-column: span 2;">
+                    <div class="panel-header"><h3>Token Velocity (7 Days)</h3></div>
+                    <div id="token-chart" class="bar-chart" style="height: 200px;"></div>
+                </div>
+                <div class="chart-box glass-panel" style="grid-column: span 2;">
+                    <div class="panel-header"><h3>Cost Index (USD)</h3></div>
+                    <div id="cost-chart" class="bar-chart" style="height: 200px;"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        async function checkAdmin() {
+            try {
+                const res = await fetch('/auth/me');
+                if (!res.ok) window.location.href = '/login';
+                const user = await res.json();
+                if (user.role !== 'admin') window.location.href = '/chat';
+                document.getElementById('admin-email').innerText = user.email;
+            } catch (e) { window.location.href = '/login'; }
+        }
+        checkAdmin();
+
+        async function logout() {
+            await fetch('/auth/logout', { method: 'POST' });
+            window.location.href = '/login';
+        }
+
+        function switchView(view, element) {
+            document.getElementById('view-monitor').style.display = view === 'monitor' ? 'block' : 'none';
+            document.getElementById('view-analytics').style.display = view === 'analytics' ? 'block' : 'none';
+            document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+            if(element) element.classList.add('active');
+            loadStats();
+        }
+
+        function connectWS() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const ws = new WebSocket(`${protocol}//${window.location.host}/admin/ws/dashboard`);
+            
+            ws.onmessage = (e) => {
+                const data = JSON.parse(e.data);
+                if (data.type === 'log') {
+                    const logs = document.getElementById('logs');
+                    const entry = document.createElement('div');
+                    entry.className = 'log-entry';
+                    entry.innerHTML = `<span class="log-time">${new Date().toLocaleTimeString()}</span> <span>[${data.agent}] ${data.message}</span>`;
+                    logs.prepend(entry);
+                    document.getElementById('log-count').innerText = logs.children.length + " Events";
+                } else if (data.type === 'metrics') {
+                    document.getElementById('stat-latency').innerText = data.latency.toFixed(2) + "s";
+                    document.getElementById('stat-tokens').innerText = data.tokens;
+                    loadStats(); // Trigger refresh on new metrics
+                }
+            };
+            ws.onclose = () => setTimeout(connectWS, 5000);
+        }
+
+        async function loadStats() {
+            try {
+                const res = await fetch('/admin/api/stats');
+                if (!res.ok) return;
+                const data = await res.json();
+                
+                renderBarChart('token-chart', data.tokens_by_day, 'var(--primary)');
+                renderBarChart('cost-chart', data.cost_by_day, 'var(--secondary)');
+                renderBarChart('usage-chart', data.tokens_by_day, 'var(--primary)');
+                
+                const totalCost = Object.values(data.cost_by_day).reduce((a, b) => a + b, 0);
+                document.getElementById('stat-cost').innerText = "$" + totalCost.toFixed(3);
+            } catch (e) {
+                console.error("Sync error:", e);
+            }
+        }
+
+        function renderBarChart(id, dataset, color) {
+            const chart = document.getElementById(id);
+            if(!chart) return;
+            chart.innerHTML = '';
+            const keys = Object.keys(dataset || {}).sort();
+            if (keys.length === 0) {
+                chart.innerHTML = '<div style="color:var(--text-dim); font-size:0.7rem; width:100%; text-align:center;">No data recorded yet</div>';
+                return;
+            }
+            const values = Object.values(dataset);
+            const max = Math.max(...values, 1);
+            
+            keys.forEach(key => {
+                const val = dataset[key];
+                const h = (val/max)*100;
+                const container = document.createElement('div');
+                container.className = 'bar-container';
+                container.innerHTML = `<div class="bar-fill" style="height:${h}%; background:${color}; box-shadow: 0 0 15px ${color}44"></div><div class="bar-label">${key.split('-')[2]}</div>`;
+                chart.appendChild(container);
+            });
+        }
+
+        connectWS();
+        loadStats();
+        // Fallback polling
+        setInterval(loadStats, 15000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BeexxAI | Enterprise Access</title>
+    <link rel="stylesheet" href="/assets/global.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            padding: 50px;
+            text-align: center;
+            animation: cardEnter 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes cardEnter {
+            from { opacity: 0; transform: translateY(30px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .logo { margin-bottom: 10px; }
+        
+        .subtitle {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 40px;
+            font-weight: 600;
+        }
+
+        .form-group {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 8px;
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 15px;
+            color: var(--text-main);
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            background: rgba(0, 242, 255, 0.05);
+            outline: none;
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.1);
+        }
+
+        .btn-primary { width: 100%; margin-top: 10px; height: 55px; }
+        .btn-secondary { width: 100%; margin-top: 15px; height: 50px; }
+
+        #message {
+            margin-top: 25px;
+            font-size: 0.85rem;
+            padding: 12px;
+            border-radius: 10px;
+            display: none;
+        }
+        .error { background: rgba(255, 0, 122, 0.1); color: var(--accent); border: 1px solid var(--accent); }
+        .success { background: rgba(0, 242, 255, 0.1); color: var(--primary); border: 1px solid var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div class="login-card glass-panel">
+        <div class="logo">Beexx<span>AI</span></div>
+        <div class="subtitle">Secure Terminal Access</div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label>Auth Identifier</label>
+                <input type="email" id="email" placeholder="name@gmail.com" required>
+            </div>
+            <div class="form-group">
+                <label>Encryption Key</label>
+                <input type="password" id="password" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn-primary" id="loginBtn">Initialize Link</button>
+            <button type="button" class="btn-secondary" id="registerBtn">Create New Node</button>
+        </form>
+
+        <div id="message"></div>
+    </div>
+
+    <script>
+        const messageEl = document.getElementById('message');
+        const loginForm = document.getElementById('loginForm');
+
+        function showMessage(msg, type) {
+            messageEl.innerText = msg;
+            messageEl.className = type;
+            messageEl.style.display = 'block';
+        }
+
+        loginForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            if (!email.endsWith('@gmail.com')) {
+                return showMessage("Only @gmail.com domains permitted", "error");
+            }
+
+            const formData = new FormData();
+            formData.append('email', email);
+            formData.append('password', password);
+
+            try {
+                const res = await fetch('/auth/login', { method: 'POST', body: formData });
+                const data = await res.json();
+
+                if (res.ok) {
+                    showMessage("Link established. Redirecting...", "success");
+                    setTimeout(() => {
+                        window.location.href = data.role === 'admin' ? '/dashboard' : '/chat';
+                    }, 1000);
+                } else {
+                    showMessage(data.detail || "Authentication Failed", "error");
+                }
+            } catch (err) {
+                showMessage("Core Connection Lost", "error");
+            }
+        };
+
+        document.getElementById('registerBtn').onclick = async () => {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            if (!email || !password) return showMessage("Fields required for registration", "error");
+
+            const formData = new FormData();
+            formData.append('email', email);
+            formData.append('password', password);
+
+            try {
+                const res = await fetch('/auth/register', { method: 'POST', body: formData });
+                if (res.ok) showMessage("Node registered successfully", "success");
+                else {
+                    const data = await res.json();
+                    showMessage(data.detail || "Registration Error", "error");
+                }
+            } catch (err) { showMessage("Core Connection Lost", "error"); }
+        };
+    </script>
+</body>
+</html>
